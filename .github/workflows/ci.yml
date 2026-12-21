@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-structure:
+    name: Shell lint & structure check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check bash syntax
+        run: bash -n ./*.sh
+
+      - name: Run shellcheck
+        run: |
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y shellcheck
+          fi
+          shellcheck -S warning ./*.sh
+
+      - name: Verify required files and skills
+        run: |
+          set -euo pipefail
+          required_files=(
+            "CLAUDE.md"
+            "LICENSE"
+            "references/ats-guidelines.md"
+            "resume/master/resume_template.tex"
+          )
+          for f in "${required_files[@]}"; do
+            test -s "$f" || { echo "Missing or empty: $f"; exit 1; }
+          done
+          skills=(start jobupdate atscheck build humanizer)
+          for s in "${skills[@]}"; do
+            test -s ".claude/skills/$s/SKILL.md" || { echo "Missing or empty skill: $s"; exit 1; }
+          done
+          echo "All required files and skills verified."
+
+  test-codex-converter:
+    name: Test codex-setup.sh converter
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run local install and verify generated files
+        run: |
+          set -euo pipefail
+          bash codex-setup.sh --local
+          test -s AGENTS.md
+          skills=(start jobupdate atscheck build humanizer)
+          for s in "${skills[@]}"; do
+            test -s ".codex/prompts/$s.md" || { echo "Missing generated prompt: $s"; exit 1; }
+          done
+
+      - name: Run local uninstall and verify cleanup
+        run: |
+          set -euo pipefail
+          bash codex-setup.sh --local --uninstall
+          skills=(start jobupdate atscheck build humanizer)
+          for s in "${skills[@]}"; do
+            test ! -e ".codex/prompts/$s.md" || { echo "Prompt not removed: $s"; exit 1; }
+          done
+          rm -rf AGENTS.md .codex
+
+  build-sample-pdf:
+    name: Build sample resume PDF & check ATS text
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install TeX Live and poppler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-xetex \
+            texlive-latex-extra \
+            texlive-fonts-recommended \
+            lmodern \
+            fonts-texgyre \
+            poppler-utils
+
+      - name: Verify environment with setup.sh
+        run: bash setup.sh
+
+      - name: Build sample PDF with build.sh
+        run: bash build.sh
+
+      - name: Verify PDF is non-empty and ATS-readable
+        run: |
+          set -euo pipefail
+          pdf="resume/master/master_resume.pdf"
+          test -s "$pdf" || { echo "PDF missing or empty: $pdf"; exit 1; }
+          words="$(pdftotext "$pdf" - | wc -w | tr -d ' ')"
+          echo "Extracted word count: $words"
+          test "$words" -gt 50 || { echo "Too few words extracted from PDF: $words"; exit 1; }
