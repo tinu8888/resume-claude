@@ -4,7 +4,7 @@ Thank you for helping improve `resume-claude`.
 
 ## Core principles
 
-1. **Zero Python/Node dependencies.** The workspace relies only on bash, a TeX distribution (`xelatex`), and optional `poppler` (`pdftotext` / `pdfinfo`). Do not introduce Python, pip, Node, or npm requirements.
+1. **Zero Python/Node dependencies.** The workspace relies only on bash, a TeX distribution (`xelatex`), and optional `poppler` (`pdftotext`, `pdfinfo`, and `pdftoppm` for `/visualcheck`). Do not introduce Python, pip, Node, or npm requirements.
 2. **Honesty and anti-hallucination rules.** Follow every rule in [`CLAUDE.md`](CLAUDE.md): never invent experience, skills, projects, or metrics; ask when facts are missing; keep tailoring strictly grounded in the master resume.
 3. **Single source of truth.** Edit skills only in `.claude/skills/<name>/SKILL.md` and house rules only in `CLAUDE.md`. Codex files (`AGENTS.md`, `.codex/prompts/*.md`) are generated from those sources by `codex-setup.sh` and should not be edited or committed directly.
 

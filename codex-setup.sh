@@ -9,9 +9,10 @@
 #   2. $CODEX_HOME/prompts/*.md     - custom prompts. Each name.md becomes /name.
 #
 # This script generates both from the files already in this workspace, so you
-# get the same /start, /jobupdate, /atscheck, /build, /humanizer commands in
-# Codex that you have in Claude Code. Re-running it is safe (it overwrites the
-# files it owns and backs up anything of yours it would replace).
+# get the same /start, /jobupdate, /atscheck, /build, /humanizer, /visualcheck,
+# /coverletter, and /interviewprep commands in Codex that you have in Claude Code.
+# Re-running it is safe (it overwrites the files it owns and backs up anything
+# of yours it would replace).
 #
 # Usage:
 #   bash codex-setup.sh            # install prompts to ~/.codex/prompts
@@ -23,7 +24,7 @@ set -euo pipefail
 # Workspace root = where this script lives.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS_DIR="$ROOT/.claude/skills"
-SKILLS=(start jobupdate atscheck build humanizer)
+SKILLS=(start jobupdate atscheck build humanizer visualcheck coverletter interviewprep)
 
 MODE="install"
 LOCAL=0
@@ -78,9 +79,9 @@ Read `CLAUDE.md` now and follow it exactly. Everything in it applies to you,
 the same as it does to Claude Code. Where it says "CLAUDE.md", read "this
 workspace's rules" - the file is right there in the root.
 
-The commands `/start`, `/jobupdate`, `/atscheck`, `/build`, and `/humanizer`
-are installed as Codex prompts. Run Codex from this folder so the relative
-paths in those prompts resolve.
+The commands `/start`, `/jobupdate`, `/atscheck`, `/build`, `/humanizer`,
+`/visualcheck`, `/coverletter`, and `/interviewprep` are installed as Codex
+prompts. Run Codex from this folder so the relative paths in those prompts resolve.
 EOF
 echo "Wrote $AGENTS"
 
@@ -124,7 +125,7 @@ echo
 echo "Done. In Codex:"
 echo "  cd \"$ROOT\""
 echo "  codex"
-echo "  then type /start, /jobupdate, /atscheck, /build, or /humanizer"
+echo "  then type /start, /jobupdate, /atscheck, /build, /humanizer, /visualcheck, /coverletter, or /interviewprep"
 if [ "$LOCAL" -eq 1 ]; then
   echo
   echo "You installed --local. Point Codex at this folder's prompts with:"

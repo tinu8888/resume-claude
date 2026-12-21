@@ -16,6 +16,9 @@ AGENTS.md
 AGENTS.md.bak
 .codex/
 
+# Visual check temporary renders
+.visualcheck/
+
 # OS junk
 .DS_Store
 

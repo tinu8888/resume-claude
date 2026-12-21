@@ -36,11 +36,12 @@ jobs:
             "LICENSE"
             "references/ats-guidelines.md"
             "resume/master/resume_template.tex"
+            "resume/master/cover_letter_template.tex"
           )
           for f in "${required_files[@]}"; do
             test -s "$f" || { echo "Missing or empty: $f"; exit 1; }
           done
-          skills=(start jobupdate atscheck build humanizer)
+          skills=(start jobupdate atscheck build humanizer visualcheck coverletter interviewprep)
           for s in "${skills[@]}"; do
             test -s ".claude/skills/$s/SKILL.md" || { echo "Missing or empty skill: $s"; exit 1; }
           done
@@ -58,7 +59,7 @@ jobs:
           set -euo pipefail
           bash codex-setup.sh --local
           test -s AGENTS.md
-          skills=(start jobupdate atscheck build humanizer)
+          skills=(start jobupdate atscheck build humanizer visualcheck coverletter interviewprep)
           for s in "${skills[@]}"; do
             test -s ".codex/prompts/$s.md" || { echo "Missing generated prompt: $s"; exit 1; }
           done
@@ -67,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           bash codex-setup.sh --local --uninstall
-          skills=(start jobupdate atscheck build humanizer)
+          skills=(start jobupdate atscheck build humanizer visualcheck coverletter interviewprep)
           for s in "${skills[@]}"; do
             test ! -e ".codex/prompts/$s.md" || { echo "Prompt not removed: $s"; exit 1; }
           done
@@ -105,3 +106,19 @@ jobs:
           words="$(pdftotext "$pdf" - | wc -w | tr -d ' ')"
           echo "Extracted word count: $words"
           test "$words" -gt 50 || { echo "Too few words extracted from PDF: $words"; exit 1; }
+
+      - name: Test-compile cover_letter_template.tex in temp folder
+        run: |
+          set -euo pipefail
+          tmpdir="$(mktemp -d)"
+          trap 'rm -rf "$tmpdir"' EXIT
+          xelatex -interaction=nonstopmode -halt-on-error -output-directory="$tmpdir" resume/master/cover_letter_template.tex >/dev/null
+          xelatex -interaction=nonstopmode -halt-on-error -output-directory="$tmpdir" resume/master/cover_letter_template.tex >/dev/null
+          pdf="$tmpdir/cover_letter_template.pdf"
+          test -s "$pdf" || { echo "Cover letter PDF missing or empty"; exit 1; }
+          pages="$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')"
+          echo "Cover letter pages: $pages"
+          test "$pages" -eq 1 || { echo "Expected 1 page, got $pages"; exit 1; }
+          words="$(pdftotext "$pdf" - | wc -w | tr -d ' ')"
+          echo "Cover letter extracted word count: $words"
+          test "$words" -gt 40 || { echo "Too few words extracted from cover letter PDF: $words"; exit 1; }

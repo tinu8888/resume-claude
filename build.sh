@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Build every resume in the workspace using XeLaTeX.
-# Picks up the master resume and every jobs/<folder>/resume.tex automatically.
-# Reports page counts. A tailored job resume should be 1 page; the master can
-# run longer. Anything over the limit is flagged at the end.
+# Build every resume and cover letter in the workspace using XeLaTeX.
+# Picks up the master resume, every jobs/<folder>/resume.tex, and every
+# jobs/<folder>/cover_letter.tex automatically.
+# Reports page counts. A tailored job resume or cover letter should be 1 page;
+# the master can run longer. Anything over the limit is flagged at the end.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -49,7 +50,7 @@ build_one() {
   if [ -n "$pages" ]; then
     echo "  -> $pdf  (${pages} page(s))"
     if [ "$enforce_one_page" = "1" ] && [ "$pages" -gt 1 ]; then
-      WARNINGS+=("$pdf is ${pages} pages. Tailored resumes should be 1 page. Trim the least relevant bullets, or run /jobupdate and ask Claude what to cut.")
+      WARNINGS+=("$pdf is ${pages} pages. Tailored resumes and cover letters should be 1 page. Trim the least relevant bullets or paragraphs.")
     fi
   else
     echo "  -> $pdf"
@@ -59,9 +60,12 @@ build_one() {
 # Master resume (multi-page is fine here)
 build_one "$ROOT/resume/master/master_resume.tex" 0
 
-# Every tailored resume under jobs/*/ (must be 1 page)
+# Every tailored resume and cover letter under jobs/*/ (must be 1 page)
 shopt -s nullglob
 for tex in "$ROOT"/jobs/*/resume.tex; do
+  build_one "$tex" 1
+done
+for tex in "$ROOT"/jobs/*/cover_letter.tex; do
   build_one "$tex" 1
 done
 shopt -u nullglob
